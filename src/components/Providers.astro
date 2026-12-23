@@ -1,36 +1,79 @@
 ---
 import ProviderIcon from './ProviderIcon';
 import { providerLinks } from '../data/providers';
----
 
-<section id="providers">
-  <div class="shell">
-    <div class="section-kicker">Providers</div>
-    <h2 class="section-title">Bring your own model.</h2>
-    <p class="section-sub">
-      Hosted APIs, local Ollama, or the <span class="mono" style="color: var(--ink);">claude</span> / <span class="mono" style="color: var(--ink);">codex</span> / <span class="mono" style="color: var(--ink);">copilot</span> CLIs you already have signed in. Swap per-run with <span class="mono" style="color: var(--ink);">--provider</span>.
-    </p>
-    <div class="providers">
-      {providerLinks.map(({ name, href }) => (
-        <a
-          class="prov"
-          href={href}
-          title={name}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${name} website`}
-        >
-          <div class="prov-logo">
-            <ProviderIcon name={name} size={28} />
-          </div>
-          <div class="prov-name">{name}</div>
-        </a>
-      ))}
+const routes = [
+  ['ollama', 'Ollama', 'Local server', 'Use a local model to keep the diff on this machine. Start Ollama and pull a model first.'],
+  ['apple', 'Apple', 'On device · Experimental', 'Use the Foundation Model on your Mac through fm respond. No API key required.'],
+  ['openai', 'OpenAI', 'Hosted API', 'Send the staged diff to OpenAI with your API key. The message streams into the editor.'],
+  ['anthropic', 'Anthropic', 'Hosted API', 'Use your Anthropic API key to draft the commit with Claude through the Messages API.'],
+  ['azure-openai', 'Azure', 'Hosted API', 'Send the diff to your Azure OpenAI deployment using its endpoint and credentials.'],
+  ['groq', 'Groq', 'Hosted API', 'Stream a draft from a model on Groq using your Groq API key.'],
+  ['claude-code', 'Claude Code', 'CLI · Experimental', 'Pass the diff to the installed claude command. Claude Code handles sign-in.'],
+  ['codex', 'Codex', 'CLI · Experimental', 'Run codex exec with the diff using the account signed in to your Codex CLI.'],
+  ['copilot', 'Copilot', 'CLI · Experimental', 'Use the GitHub Copilot CLI with your existing sign-in to draft the message.'],
+].map(([name, label, kind, description], i) => {
+  const angle = i * Math.PI * 2 / 9;
+  return {name,label,kind,description,href:providerLinks.find(p=>p.name===name)!.href,
+    x: 300 + 234 * Math.sin(angle), y: 300 - 234 * Math.cos(angle)};
+});
+---
+<section id="providers" class="routing">
+  <div class="shell route-layout">
+    <div class="route-title">
+      <div class="section-kicker">aic setup</div>
+      <h2>Where does <br/>the <em>diff go?</em></h2>
     </div>
-    <div style="margin-top: 24px; font-family: var(--mono); font-size: 12px; color: var(--ink-dim); display: flex; gap: 12px; flex-wrap: wrap;">
-      <span>AIC_AI_PROVIDER=anthropic</span><span>·</span>
-      <span>--provider groq</span><span>·</span>
-      <span>aic models --refresh</span>
+    <div class="orbit" role="group" aria-label="Choose a provider to preview">
+      <svg viewBox="0 0 600 600" aria-hidden="true" class="wires">
+        <circle cx="300" cy="300" r="234"/>
+        <circle cx="300" cy="300" r="165" stroke-dasharray="1 7" stroke-width="3"/>
+        <circle cx="300" cy="300" r="115" stroke-dasharray="2 4"/>
+        {routes.map(({x,y}, i) => (
+          <g class:list={['wire',{active:i===0}]}>
+            {[-18,0,18].map(bend => <path d={`M300 300 Q${(x+300)/2+(300-y)*bend/100} ${(y+300)/2+(x-300)*bend/100} ${x} ${y}`} pathLength="100"/>)}
+          </g>
+        ))}
+      </svg>
+      <div class="core"><img src="/favicon.svg" alt="aic" /></div>
+      {routes.map(({name,label,x,y,kind,description,href},i)=>
+        <button style={`left:${x/6}%;top:${y/6}%`} data-provider={name} data-kind={kind} data-description={description} data-url={href} aria-pressed={i===0}>
+          <ProviderIcon name={name} size={31}/><span>{label}</span>
+        </button>)}
+    </div>
+    <div class="route-detail">
+      <div aria-live="polite">
+        <h3><a href={routes[0].href}>{routes[0].label} ↗</a><small>{routes[0].kind}</small></h3>
+        <p>{routes[0].description}</p>
+      </div>
+      <button class="copyline" data-copy="aic --provider ollama">
+        <span>$</span> aic --provider <strong>ollama</strong>
+        <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-label="Copy command"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>
+        <output></output>
+      </button>
+      <a class="guide-link" href="/docs/providers">Provider setup and requirements →</a>
     </div>
   </div>
 </section>
+<script>
+  const orbit = document.querySelector('.orbit')!;
+  const detail = document.querySelector('.route-detail')!;
+  const buttons = orbit.querySelectorAll<HTMLButtonElement>('[data-provider]');
+  const wires = orbit.querySelectorAll('.wire');
+  const link = detail.querySelector('a')!;
+  const copy = detail.querySelector<HTMLButtonElement>('[data-copy]')!;
+  buttons.forEach((btn,i) => btn.onclick = () => {
+    buttons.forEach((el,j) => {
+      el.setAttribute('aria-pressed',String(i===j));
+      wires[j].classList.toggle('active',i===j);
+    });
+    const {provider,kind,description,url} = btn.dataset;
+    detail.querySelector('strong')!.textContent = provider!;
+    detail.querySelector('p')!.textContent = description!;
+    detail.querySelector('small')!.textContent = kind!;
+    copy.dataset.copy = 'aic --provider ' + provider;
+    copy.querySelector('output')!.textContent = '';
+    link.textContent = btn.textContent!.trim() + ' ↗';
+    link.href = url!;
+  });
+</script>

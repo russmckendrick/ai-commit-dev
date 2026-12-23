@@ -4,7 +4,7 @@ description: Generate SVG treemaps, timelines, heatmaps, and activity graphs
 order: 5
 ---
 
-# Visualization — `aic map`
+# Visualization - `aic map`
 
 Generate SVG visualizations of the codebase structure and commit history.
 
@@ -23,7 +23,9 @@ aic map tree -o treemap.svg      # custom output path
 |------------|--------------------|--------------------------------------------|
 | `-o`       | `aic-treemap.svg`  | Output file path                           |
 | `--no-ai`  | off                | Skip AI cluster annotation (reserved)      |
-| `--theme`  | `github-light`     | Color theme                                |
+| `--theme`  | `midnight`     | Color theme                                |
+
+![Treemap example (Midnight theme)](/maps/treemap-midnight.svg)
 
 ### `aic map history`
 
@@ -38,7 +40,9 @@ aic map history -n 40            # last 40 commits
 |------|---------------------|---------------------------------|
 | `-o` | `aic-timeline.svg`  | Output file path                |
 | `-n` | `20`                | Number of commits to include    |
-| `--theme` | `github-light` | Color theme                    |
+| `--theme` | `midnight` | Color theme                    |
+
+![Timeline example (Midnight theme)](/maps/timeline-midnight.svg)
 
 ### `aic map heat`
 
@@ -53,7 +57,9 @@ aic map heat -n 200 -o heat.svg  # deeper history
 |------|--------------------|-----------------------------------|
 | `-o` | `aic-heatmap.svg`  | Output file path                  |
 | `-n` | `50`               | Number of commits to analyze      |
-| `--theme` | `github-light` | Color theme                     |
+| `--theme` | `midnight` | Color theme                     |
+
+![Heatmap example (Midnight theme)](/maps/heatmap-midnight.svg)
 
 ### `aic map activity`
 
@@ -68,7 +74,9 @@ aic map activity -n 1000         # larger sample
 |------|----------------------|---------------------------------|
 | `-o` | `aic-activity.svg`   | Output file path                |
 | `-n` | `500`                | Number of commits to load       |
-| `--theme` | `github-light`  | Color theme                    |
+| `--theme` | `midnight`  | Color theme                    |
+
+![Activity example (Midnight theme)](/maps/activity-midnight.svg)
 
 ## Themes
 
@@ -76,8 +84,9 @@ All map subcommands accept a `--theme` flag. Available themes:
 
 | Theme | Variant |
 |-------|---------|
-| `github-light` | Light (default) |
+| `github-light` | Light |
 | `github-dark` | Dark |
+| `midnight` | Dark with mint and violet accents (default) |
 | `classic-light` | Light |
 | `classic-dark` | Dark |
 | `solarized-light` | Light |
@@ -86,6 +95,8 @@ All map subcommands accept a `--theme` flag. Available themes:
 | `dracula` | Dark |
 
 Theme definitions live in the `themes/` directory as TOML files. Each theme controls background, text, border, accent, and gradient colours.
+
+Example SVGs for every theme and visualization type are in [docs/maps/](https://github.com/russmckendrick/aicommit/tree/main/docs/maps).
 
 ## Configuration
 
@@ -100,7 +111,7 @@ activity_commits = 1000
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `theme` | `github-light` | Default color theme |
+| `theme` | `midnight` | Default color theme |
 | `history_commits` | `20` | Default commit count for `aic map history` |
 | `heat_commits` | `50` | Default commit count for `aic map heat` |
 | `activity_commits` | `500` | Default commit count for `aic map activity` |
@@ -109,7 +120,7 @@ CLI flags (`--theme`, `-n`) override the config file when specified.
 
 ## Output
 
-All subcommands produce standalone SVG files that open in any modern browser. The SVGs use the system font stack and look good at any zoom level.
+All subcommands produce standalone SVG files that open in any modern browser. Each map shows the aic mark and its base command. Labels use local fonts with a monospace fallback. Pass `--theme github-light` for the previous light palette.
 
 ## Future
 

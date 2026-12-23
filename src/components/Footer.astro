@@ -10,15 +10,15 @@ const versionLabel = latest?.tag ?? 'v0.0.0';
     <div class="foot-grid">
       <div class="foot-col">
         <a href="/" class="brand" style="margin-bottom: 16px; display: inline-flex;">
-          <span class="brand-mark">aic<span class="brand-caret"></span></span>
-          <span class="brand-full">/ aicommit</span>
+          <img src="/favicon.svg" width="40" height="40" alt="" />aic
         </a>
-        <p>A Rust CLI for AI-generated commits, reviews, and PR drafts. MIT licensed.</p>
+        <p>A Git CLI written in Rust.</p>
       </div>
       <div class="foot-col">
         <h4>Docs</h4>
         <ul>
           <li><a href="/docs/installation">Installation</a></li>
+          <li><a href="/docs/tui">Terminal UI</a></li>
           <li><a href="/docs/usage">Usage</a></li>
           <li><a href="/docs/configuration">Configuration</a></li>
           <li><a href="/docs/providers">Providers</a></li>
@@ -28,8 +28,8 @@ const versionLabel = latest?.tag ?? 'v0.0.0';
         <h4>Commands</h4>
         <ul>
           <li><a href="/docs/usage">aic</a></li>
-          <li><a href="/docs/usage">aic review</a></li>
-          <li><a href="/docs/usage">aic pr</a></li>
+          <li><a href="/docs/usage#diff-review">aic review</a></li>
+          <li><a href="/docs/usage#pull-request-drafts">aic pr</a></li>
           <li><a href="/docs/map">aic map</a></li>
         </ul>
       </div>
@@ -45,7 +45,7 @@ const versionLabel = latest?.tag ?? 'v0.0.0';
     </div>
     <div class="foot-legal">
       <span>ai-commit.dev · <a href="/releases" class="foot-version">{versionLabel}</a></span>
-      <span>Built with Rust</span>
+      <span>MIT license</span>
     </div>
   </div>
 </footer>

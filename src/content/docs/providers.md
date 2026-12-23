@@ -17,6 +17,7 @@ ollama
 claude-code
 codex
 copilot
+apple
 ```
 
 `openai`, `azure-openai`, `groq`, and `ollama` use the OpenAI chat-completions wire format.
@@ -24,6 +25,18 @@ copilot
 `anthropic` uses Anthropic's Messages API directly.
 
 `claude-code`, `codex`, and `copilot` are experimental local-binary providers. They use the installed `claude`, `codex`, and `copilot` CLIs from your `PATH`, so authentication is managed by those tools rather than `aic`.
+
+`apple` is an experimental local-binary provider for Apple's on-device Foundation Model. It runs the `fm respond` CLI that ships with macOS, so nothing leaves the machine and no API key is needed.
+
+## Streaming
+
+| Provider | Streams |
+|----------|---------|
+| `openai`, `azure-openai`, `groq`, `ollama`, custom OpenAI-compatible | Yes (server-sent events) |
+| `anthropic` | Yes (server-sent events) |
+| `claude-code`, `codex`, `copilot`, `apple` | No: the whole message arrives at once |
+
+Only the request that produces the final message streams. Chunk summaries for large diffs are always single responses. A custom OpenAI-compatible endpoint must support `"stream": true` on chat completions.
 
 ```mermaid
 flowchart TD
@@ -36,6 +49,7 @@ flowchart TD
     Provider -->|claude-code| Claude["Local claude CLI"]
     Provider -->|codex| Codex["Local codex exec CLI"]
     Provider -->|copilot| Copilot["Local GitHub Copilot CLI"]
+    Provider -->|apple| Apple["Local fm respond CLI"]
     OpenAI --> Chat["Chat completions request"]
     Azure --> Chat
     Groq --> Chat
@@ -44,18 +58,20 @@ flowchart TD
     Claude --> Prompt["Flattened prompt over stdin"]
     Codex --> Prompt
     Copilot --> Prompt
+    Apple --> Instructions["System prompt via -i, diff over stdin"]
     Chat --> Result["Generated commit message"]
     Messages --> Result
     Prompt --> Result
+    Instructions --> Result
 ```
 
-## Configure OpenAI
+Configure OpenAI:
 
 ```sh
-aic config set AIC_AI_PROVIDER=openai AIC_API_KEY=<key> AIC_MODEL=gpt-5.4-mini
+aic config set AIC_AI_PROVIDER=openai AIC_API_KEY=<key> AIC_MODEL=gpt-6-luna
 ```
 
-The default OpenAI model is `gpt-5.4-mini`, the cost-efficient GPT-5.4 variant.
+The default OpenAI model is `gpt-6-luna`, the low-cost, high-volume GPT-6 tier. Use `gpt-6.1-sol` for harder diffs, or `gpt-6-astra` for the flagship model. GPT-5 and GPT-6 models are sent `max_completion_tokens` and no sampling parameters.
 
 Use a custom compatible endpoint:
 
@@ -65,7 +81,7 @@ aic config set AIC_AI_PROVIDER=openai AIC_API_URL=https://example.com/v1
 
 This existing `openai` + `AIC_API_URL` path remains the catch-all way to use other compatible endpoints when you do not want a dedicated provider preset.
 
-## Configure Azure OpenAI
+Configure Azure OpenAI:
 
 ```sh
 aic config set AIC_AI_PROVIDER=azure-openai AIC_API_KEY=<key> AIC_API_URL=https://<resource>.openai.azure.com/openai/v1 AIC_MODEL=<deployment-name>
@@ -73,51 +89,65 @@ aic config set AIC_AI_PROVIDER=azure-openai AIC_API_KEY=<key> AIC_API_URL=https:
 
 For Azure OpenAI, `AIC_MODEL` is the deployment name used by your Azure OpenAI resource. `AIC_API_URL` must point at the Azure OpenAI v1 base URL.
 
-## Configure Anthropic
+Configure Anthropic:
 
 ```sh
-aic config set AIC_AI_PROVIDER=anthropic AIC_API_KEY=<key> AIC_MODEL=claude-sonnet-4-20250514
+aic config set AIC_AI_PROVIDER=anthropic AIC_API_KEY=<key> AIC_MODEL=claude-sonnet-5-5
 ```
 
 Anthropic defaults to `https://api.anthropic.com/v1`. Override `AIC_API_URL` only if you need a proxy or gateway in front of the Anthropic API.
 
-## Configure Groq
+Configure Groq:
 
 ```sh
-aic config set AIC_AI_PROVIDER=groq AIC_API_KEY=<key> AIC_MODEL=llama-3.1-8b-instant
+aic config set AIC_AI_PROVIDER=groq AIC_API_KEY=<key> AIC_MODEL=openai/gpt-oss-20b
 ```
 
 Groq defaults to `https://api.groq.com/openai/v1` and uses the same chat-completions flow as other OpenAI-compatible providers.
 
-## Configure Ollama
+Configure Ollama:
 
 ```sh
-aic config set AIC_AI_PROVIDER=ollama AIC_MODEL=llama3.2
+aic config set AIC_AI_PROVIDER=ollama AIC_MODEL=gpt-oss:20b
 ```
 
 Ollama defaults to `http://localhost:11434/v1` and does not require `AIC_API_KEY`. Override `AIC_API_URL` if your Ollama server is running on another host or port.
 
-## Configure Claude Code
+Configure Claude Code:
 
 ```sh
 aic config set AIC_AI_PROVIDER=claude-code AIC_MODEL=default
 ```
 
-## Configure Codex
+Configure Codex:
 
 ```sh
 aic config set AIC_AI_PROVIDER=codex AIC_MODEL=default
 ```
 
-## Configure GitHub Copilot CLI
+Configure GitHub Copilot CLI:
 
 ```sh
 aic config set AIC_AI_PROVIDER=copilot AIC_MODEL=default
 ```
 
-For local CLI providers, `AIC_MODEL=default` means "use the CLI's own default model". `aic` does not pass a model flag through in v1.
+Configure Apple Foundation Models:
 
-## Override Provider Per-Run
+```sh
+aic config set AIC_AI_PROVIDER=apple AIC_MODEL=default
+```
+
+The `apple` provider needs a Mac with Apple Intelligence enabled and the `fm` CLI on `PATH`; run `fm available` to check the model is ready. `aic` calls `fm respond --no-stream --greedy --guardrails permissive-content-transformations`, passing the system prompt and few-shot example through `-i` and only the staged diff over stdin. The alias `fm` is accepted and normalized to `apple`.
+
+The on-device model has an 8,192-token context window, so `aic` caps `AIC_TOKENS_MAX_INPUT` at `6000` for this provider (a lower configured value is kept). Larger diffs are split into chunks and synthesized as usual, which works but takes longer, and summaries of big multi-chunk diffs are noticeably less accurate than hosted models. It is best suited to small, focused commits. If the model still runs out of context, `aic` says so and suggests lowering `AIC_TOKENS_MAX_INPUT`.
+
+Because the on-device model is small, commit generation with `apple` adjusts the prompt and output:
+
+- It uses the compact `prompts/commit-system-apple.md` template, which leaves out the default style examples (the model tends to copy them) and tells the model not to restate the contents of added files as changes.
+- The diff starts with a staged-file outline (added or modified, with line counts), and added prose files (`.md`, `.mdx`, `.txt` and similar) longer than 40 lines are trimmed to their first 20 lines, so a new blog post or README doesn't drown out the rest of the change.
+- The generated message is tidied: stray code fences, Markdown bold, and trailing spaces are removed, a blank line is enforced between subject and body, and a GitMoji that contradicts the commit type (such as `✨ docs:`) is corrected when the short GitMoji convention is in use.
+
+For local CLI providers, `AIC_MODEL=default` means "use the CLI's own default model". `aic` does not pass a model flag through in v1.
 
 Use `--provider` to override the configured provider for a single run:
 
@@ -128,13 +158,12 @@ aic --provider ollama
 aic --provider claude-code
 aic review --provider codex
 aic review --provider copilot
+aic --provider apple
 aic log --provider codex --yes
 aic models --provider ollama
 ```
 
-The alias `claudecode` is accepted and normalized to `claude-code`.
-
-## List Models
+The alias `claudecode` is accepted and normalized to `claude-code`, and `fm` is normalized to `apple`.
 
 List cached or fallback models:
 
@@ -147,6 +176,7 @@ aic models --provider ollama
 aic models --provider azure-openai
 aic models --provider claude-code
 aic models --provider copilot
+aic models --provider apple
 ```
 
 API-provider model responses are cached at `~/.aicommit-models.json` with a 7-day TTL. Local CLI providers report the static `default` model and a note about the installed binary instead of calling a remote models endpoint.

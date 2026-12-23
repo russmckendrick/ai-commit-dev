@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import '../styles/guide.css';
 import Icon from './Icon.astro';
 import { getReleases } from '../lib/releases';
 
@@ -27,7 +28,11 @@ const iconFor: Record<string, Parameters<typeof Icon>[0]['name']> = {
 ---
 
 <aside class="docs-sidebar">
-  <nav class="docs-sidebar__nav">
+  <a class="doc-find" href="/docs/#search">Search docs <kbd>/</kbd></a>
+  <button class="doc-drawer" aria-expanded="false" aria-controls="doc-links">
+    <Icon name="book-open" size={16}/> Browse documentation <span>⌄</span>
+  </button>
+  <nav id="doc-links" class="docs-sidebar__nav" aria-label="Documentation">
     <a href="/docs" class:list={['docs-sidebar__link', { active: !currentSlug }]}>
       <span class="docs-sidebar__mark" aria-hidden="true"></span>
       <Icon name="home" size={14} />
@@ -79,3 +84,7 @@ const iconFor: Record<string, Parameters<typeof Icon>[0]['name']> = {
     </a>
   </nav>
 </aside>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('.doc-drawer')!;
+  trigger.onclick = () => trigger.setAttribute('aria-expanded', String(trigger.getAttribute('aria-expanded') !== 'true'));
+</script>

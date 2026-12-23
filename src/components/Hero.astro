@@ -1,50 +1,98 @@
 ---
-import TerminalAnimated from './TerminalAnimated';
-import InstallCopy from './InstallCopy.astro';
+import Demo from './Demo';
+import '../styles/theatre.css';
 import Icon from './Icon.astro';
-import { flowCommit } from '../data/terminals/flow-commit';
-import { heroInstall } from '../data/terminals/hero-install';
-import { getLatestRelease } from '../lib/releases';
-
-const latest = await getLatestRelease();
 ---
-
-<section class="hero">
-  <div class="shell">
-    <div class="hero-grid">
-      <div>
-        <div class="hero-kickers">
-          <div class="hero-kicker">
-            <span class="dot"></span>
-            <span>rust · MIT</span>
-          </div>
-          {latest && (
-            <a class="hero-release" href="/releases" aria-label={`Latest release ${latest.tag}`}>
-              <Icon name="tag" size={11} />
-              <span>Latest {latest.tag}</span>
-              <Icon name="arrow-up-right" size={10} />
-            </a>
-          )}
-        </div>
-        <h1>
-          AI-generated commits, reviews &amp; PR drafts. <span class="mono">From the terminal.</span>
-        </h1>
-        <p class="lead">
-          <span class="mono" style="color: var(--ink);">aic</span> is a single Rust binary that turns your staged diff into a conventional commit, drafts PR descriptions, reviews for bugs, and rewrites messy history — using the AI provider you already pay for.
-        </p>
-        <div class="hero-cta">
-          <InstallCopy command={heroInstall.content} id="hero" />
-          <a class="btn btn-ghost" href="#features">Features →</a>
-        </div>
-        <div class="hero-flags">
-          <span>✓ macOS · Linux · Windows</span>
-          <span>✓ 8 providers</span>
-          <span>✓ Zero telemetry</span>
-        </div>
-      </div>
-      <div>
-        <TerminalAnimated client:only="react" script={flowCommit} />
+<section class="intro" aria-label="From a diff to a commit">
+ <div class="theatre">
+  <div class="circuit" aria-hidden="true">
+    <canvas id="flow-field"></canvas>
+  </div>
+  <div class="shell scene first">
+    <div class="masthead">
+      <img class="scene-logo" src="/favicon.svg" alt="" width="100" height="100" />
+      <a class="release-label" href="/releases">
+        <span class="signal"></span>Release notes <Icon name="arrow-up-right" size={13}/>
+      </a>
+      <h1>Your diff, <em>in words.</em></h1>
+      <p><strong>aic</strong> uses AI to draft a commit message from your staged diff.<br/> Edit it, split the changes, or draft a pull request in your terminal.</p>
+      <div class="quick">
+        <button class="copyline" data-copy="brew install russmckendrick/tap/aicommit" aria-label="Copy Homebrew install command">
+          <span>$</span> brew install russmckendrick/tap/aicommit
+          <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>
+          <output></output>
+        </button>
+        <a href="#features"><Icon name="terminal" size={17}/> Try the demo</a>
       </div>
     </div>
   </div>
+  <div class="scene raw" aria-hidden="true">
+    <div class="patch-cinema">
+      <div class="prompt-line"><b>❯</b> git diff --cached</div>
+      <div class="filename">src/cache.rs <span>@@ -42,4 +42,7 @@</span></div>
+      <pre><span>  pub fn get(&amp;self, key: &amp;str) -&gt; Option&lt;Value&gt; &#123;</span>
+<span>      let entry = self.entries.get(key)?;</span>
+<del>-     Some(entry.value.to_owned())</del>
+<ins>+     if entry.is_expired() &#123;</ins>
+<ins>+         return None;</ins>
+<ins>+     &#125;</ins>
+<ins>+     Some(entry.value.clone())</ins>
+<span>  &#125;</span></pre>
+    </div>
+  </div>
+  <div class="scene thinking" aria-hidden="true">
+    <div class="model-prompt"><b>❯</b> aic<span class="caret"></span></div>
+    <div class="model-caption">Reading staged changes<span>...</span></div>
+  </div>
+  <div class="scene written" aria-hidden="true">
+    <div class="message-story">
+      <div class="prompt-line">✦ Commit message</div>
+      <div class="commit-words"><b>fix(cache):</b><br/><span>skip expired entries</span><br/><span>on lookup</span><i class="caret"></i></div>
+      <div class="commit-meta"><span>✓ Ready</span><span>42/72</span></div>
+    </div>
+  </div>
+  <div class="story-hud">
+    <button class="next-shot"><span>Scroll to explore</span> <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1v13m-5-5 5 5 5-5"/></svg></button>
+    <div class="scrub"><i></i></div>
+    <a href="#features">Try the demo ↓</a>
+    <button class="show-keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</button>
+    <button class="freeze" aria-label="Pause animation" title="Pause animation">Ⅱ</button>
+  </div>
+ </div>
 </section>
+<dialog class="home-keys" aria-labelledby="keys-title">
+  <form method="dialog">
+    <button aria-label="Close shortcuts">×</button>
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <p><kbd>J</kbd> <kbd>K</kbd> Next or previous section</p>
+    <p><kbd>↓</kbd> <kbd>↑</kbd> Step through the opening</p>
+    <p><kbd>←</kbd> <kbd>→</kbd> Change a focused command or provider</p>
+    <p><kbd>Tab</kbd> Move between controls</p>
+    <p><kbd>?</kbd> Open this guide <kbd>Esc</kbd> Close</p>
+  </form>
+</dialog>
+<section class="hands-on" aria-label="Try aic">
+  <div class="shell">
+    <Demo client:load />
+  </div>
+</section>
+<script>
+  import { flowField } from './FlowField';
+
+  flowField(document.querySelector<HTMLCanvasElement>('#flow-field')!, document.querySelector<HTMLElement>('.console')!);
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const output = button.querySelector('output')!;
+    let timer: number;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        output.textContent = 'Copied ✓';
+      } catch {
+        output.textContent = 'Select and copy the command';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => output.textContent = '', 2000);
+    };
+  }
+</script>

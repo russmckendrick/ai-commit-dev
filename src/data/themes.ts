@@ -21,6 +21,16 @@ export interface Theme {
 
 export const themes: Theme[] = [
   {
+    id: 'midnight', name: 'Midnight', variant: 'dark',
+    background: '#10131e', surface: '#161b29', surfaceRaised: '#242a40',
+    primaryText: '#e4eafa', secondaryText: '#a7b4ce', tertiaryText: '#909fbb',
+    border: '#394159', accent: '#66f5cf', accentText: '#90ffe1',
+    danger: '#ff849c', warn: '#ffcb80', info: '#80c5ff',
+    heatStops: ['#161b29','#80c5ff','#ffcb80','#ff849c'],
+    activityStops: ['#161b29','#19414a','#267267','#47b998','#66f5cf'],
+    directoryPalette: ['#66f5cf','#c4a3ff','#80c5ff','#ffcb80','#ff849c','#85e99e','#a2afff','#75dfeb','#fca98e','#f1a5fc','#ade1ff','#b4f4b5','#f0dd95','#ffa9c4','#dcc2ff'],
+  },
+  {
     id: 'github-dark',
     name: 'GitHub Dark',
     variant: 'dark',
@@ -214,7 +224,7 @@ export const themes: Theme[] = [
   },
 ];
 
-export const defaultThemeId = 'solarized-dark';
+export const defaultThemeId = 'midnight';
 
 export function getTheme(id: string): Theme | undefined {
   return themes.find(t => t.id === id);

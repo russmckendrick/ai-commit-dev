@@ -1,70 +1,32 @@
 ---
-import Icon from './Icon.astro';
-import { installMacOS } from '../data/terminals/install-macos';
 import { installLinux } from '../data/terminals/install-linux';
-import { installWindows } from '../data/terminals/install-windows';
-import { installSource } from '../data/terminals/install-source';
-import { getLatestRelease } from '../lib/releases';
-
-const tabs = [
-  { id: 'macos',   title: installMacOS.title!,   content: installMacOS.content },
-  { id: 'linux',   title: installLinux.title!,   content: installLinux.content },
-  { id: 'windows', title: installWindows.title!, content: installWindows.content },
-  { id: 'source',  title: installSource.title!,  content: installSource.content },
+const options = [
+  ['macOS', 'brew install russmckendrick/tap/aicommit'],
+  ['Windows', 'winget install --id RussMckendrick.Aicommit -e'],
+  ['Linux', installLinux.content.split('\naic setup')[0]],
+  ['Source', 'git clone https://github.com/russmckendrick/aicommit.git\ncd aicommit\ncargo install --path .'],
 ];
-
-const latest = await getLatestRelease();
 ---
-
-<section id="install" class="section-elev">
-  <div class="shell">
-    <div class="section-kicker">Install</div>
-    <h2 class="section-title">Three commands, any platform.</h2>
-    <p class="section-sub">
-      Single static binary. No runtime, no daemon, no background process.
-      {latest && (
-        <> · Latest release <a class="install-latest" href="/releases"><Icon name="tag" size={11} /><span>{latest.tag}</span></a></>
-      )}
-    </p>
-    <div class="tabs" role="tablist">
-      {tabs.map((tab, i) => (
-        <button
-          class:list={['tab', { active: i === 0 }]}
-          role="tab"
-          aria-selected={i === 0 ? 'true' : 'false'}
-          data-install-tab={tab.id}
-          type="button"
-        >
-          {tab.title}
-        </button>
-      ))}
-    </div>
-    {tabs.map((tab, i) => (
-      <pre
-        class="code-block"
-        data-install-panel={tab.id}
-        style={i === 0 ? '' : 'display: none;'}
-      >{tab.content}</pre>
-    ))}
+<section id="install" class="shell installer">
+  <div>
+    <div class="section-kicker">Installation</div>
+    <h2 class="section-title">Run <code>aic</code> in a Git repo.</h2>
+    <p class="section-sub">Install the CLI, then run <code>aic setup</code> to choose a provider. Run <code>aic</code> from a repository with changes.</p>
+    <a href="/docs/installation" class="guide-link">Installation guide →</a>
+  </div>
+  <div class="platforms">
+    <div>{options.map(([label],i)=><button data-os={i} aria-pressed={i===0}>{label}</button>)}</div>
+    {options.map(([,cmd],i)=><div data-box={i} hidden={i!==0}>
+      <pre>{cmd}{'\naic setup'}</pre>
+      <button data-copy={cmd+'\naic setup'}>Copy commands <output></output></button>
+    </div>)}
   </div>
 </section>
-
-<script is:inline>
-  (function() {
-    var tabs = document.querySelectorAll('[data-install-tab]');
-    var panels = document.querySelectorAll('[data-install-panel]');
-    tabs.forEach(function(tab) {
-      tab.addEventListener('click', function() {
-        var id = tab.getAttribute('data-install-tab');
-        tabs.forEach(function(t) {
-          var isActive = t === tab;
-          t.classList.toggle('active', isActive);
-          t.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        });
-        panels.forEach(function(p) {
-          p.style.display = p.getAttribute('data-install-panel') === id ? '' : 'none';
-        });
-      });
-    });
-  })();
+<script>
+  const tabs=document.querySelectorAll<HTMLButtonElement>('[data-os]');
+  const panels=document.querySelectorAll<HTMLElement>('[data-box]');
+  tabs.forEach(tab=>tab.onclick=()=>{
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+    panels.forEach(p=>p.hidden=p.dataset.box!==tab.dataset.os);
+  });
 </script>

@@ -1,0 +1,11 @@
+<svg class="doc-wave" viewBox="0 0 1400 340" preserveAspectRatio="none" aria-hidden="true" fill="none">
+  <defs>
+    <linearGradient id="guide-flow">
+      <stop stop-color="var(--accent)" />
+      <stop offset=".5" stop-color="var(--blue)" stop-opacity=".08"/>
+      <stop offset="1" stop-color="var(--violet)" />
+    </linearGradient>
+  </defs>
+  {Array.from({length:32},(_,i)=><path stroke="url(#guide-flow)" opacity={i%7===0?.85:.34}
+    d={`M-10 ${240-i*5} C190 ${-140+i*16} 330 ${330-i*5} 670 180 S1010 ${20+i*9} 1170 ${180-i*3} S1310 ${275-i*11} 1410 ${80+i*5}`}/>)}
+</svg>

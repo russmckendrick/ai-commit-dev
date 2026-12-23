@@ -1,4 +1,4 @@
-import { SiAnthropic, SiOllama, SiClaude } from 'react-icons/si';
+import { SiApple, SiAnthropic, SiOllama, SiClaude } from 'react-icons/si';
 import { VscAzure, VscCopilot } from 'react-icons/vsc';
 import { LuZap } from 'react-icons/lu';
 
@@ -40,6 +40,7 @@ function OpenAIIcon({ size = 28 }: { size?: number }) {
 }
 
 const map: Record<string, React.ComponentType<{ size?: number }>> = {
+  apple: SiApple,
   openai: OpenAIIcon,
   anthropic: SiAnthropic,
   'azure-openai': VscAzure,

@@ -68,6 +68,9 @@ Invoke-WebRequest -Uri "https://github.com/russmckendrick/aicommit/releases/late
 You can then move `aic.exe` to a directory in your `PATH`, or run it directly
 from the download location.
 
+From 0.1.2 the Windows binary is code-signed and does not need the Visual C++
+Redistributable.
+
 ### macOS
 
 Homebrew is recommended on macOS, but you can also download the macOS binaries
@@ -110,6 +113,8 @@ aic setup
 
 For hosted providers such as OpenAI, Azure OpenAI, Anthropic, and Groq, have your API key ready before running setup.
 
-If you plan to use `ollama`, start the local Ollama server and pull a model such as `llama3.2` before running `aic setup`.
+If you plan to use `ollama`, start the local Ollama server and pull a model such as `gpt-oss:20b` before running `aic setup`.
 
 If you plan to use `claude-code`, `codex`, or `copilot`, install the matching CLI first and sign in there before running `aic setup`. Those providers reuse the external tool's existing authentication instead of `AIC_API_KEY`.
+
+If you plan to use `apple`, make sure Apple Intelligence is enabled and `fm available` reports the system model as available. The `fm` CLI ships with macOS, so there is nothing else to install or sign in to.

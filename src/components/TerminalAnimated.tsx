@@ -27,7 +27,7 @@ export default function TerminalAnimated({ script }: Props) {
     };
   }, [script.loopMs]);
 
-  const lines: JSX.Element[] = [];
+  const lines: React.JSX.Element[] = [];
   for (let i = 0; i < script.steps.length; i++) {
     const step = script.steps[i];
     if (tick < step.t) break;

@@ -6,11 +6,17 @@ order: 2
 
 # Usage
 
-Generate a commit message from staged files:
+Generate a commit message:
+
+```sh
+aic
+```
+
+In an interactive terminal this opens the [terminal UI](/docs/tui). The rest of this section describes the quick prompt flow, which you get with `aic --fast`, with `AIC_TUI=false`, or whenever `aic` is not attached to a terminal:
 
 ```sh
 git add <files>
-aic
+aic --fast
 ```
 
 In an interactive terminal, if files are already staged, `aic` first shows a lightweight preflight where you can continue, unstage selected files, or abort.
@@ -19,6 +25,8 @@ When the staged change set only contains filtered or binary files such as images
 
 When at least two files are staged in the normal interactive flow, `aic` can also split the change set into multiple file-group commits. It first suggests commit groups with AI, then lets you accept the groups, rebuild them manually, or fall back to one commit.
 
+Once a message is generated you can accept it, regenerate, or edit it; `Edit` opens your `$EDITOR` with the message preloaded. After a successful push, `aic` prints a one-line confirmation (`Pushed main → origin`) and a final `Commit created` summary with the short hash, branch, remote, and a `+added −removed` diffstat. In terminals that support hyperlinks, the hash links straight to the commit page on GitHub, GitLab, or Bitbucket.
+
 Skip the commit prompts and auto-stage all changed files. If push-after-commit is enabled and exactly one remote exists, `aic --yes` also pushes automatically:
 
 ```sh
@@ -26,6 +34,8 @@ aic --yes
 ```
 
 If multiple remotes are configured, `aic --yes` stops with a clear error instead of guessing where to push.
+
+When push-after-commit is enabled and the current branch tracks an upstream, `aic` fetches that upstream before it starts the commit session (with a "Checking branch sync" spinner while the fetch runs). If the branch is behind or has diverged, `aic` stops before creating a new commit and shows recovery guidance so you can sync safely first.
 
 Add extra context for the generated message:
 
@@ -43,6 +53,14 @@ Generate and display the message without committing:
 
 ```sh
 aic --dry-run
+```
+
+Print only the message, or a JSON object, for scripts and coding agents (see [Automation](/docs/automation)):
+
+```sh
+aic --quiet
+aic --json
+aic --json --yes   # also commits, and reports the commit hash
 ```
 
 Regenerate and amend the last commit message:
@@ -67,6 +85,12 @@ The placeholder defaults to `$msg` and can be changed with `AIC_MESSAGE_TEMPLATE
 
 Tune the system prompt without recompiling by setting `AIC_PROMPT_FILE` to a custom prompt-template path.
 
+If a push is rejected after the commit has already been created locally, `aic` now treats that as a recovery flow instead of dumping raw Git output only. In interactive clean-tree cases it can offer a `pull --rebase` retry; otherwise it explains what happened and leaves the commit in your local history for you to push after syncing manually.
+
+## Terminal UI
+
+`aic` opens a full-screen terminal UI by default when it runs in a terminal: stage hunks, watch the message being written, edit it, split commits, and change settings. `aic --fast` skips it for one run; `AIC_TUI=false` skips it by default, and `aic --tui` then opens it on demand. See [Terminal UI](/docs/tui) for screens and key bindings.
+
 ## Interactive Diff Splitting
 
 Use the normal commit flow and choose `Split into multiple commits` when prompted:
@@ -78,17 +102,22 @@ aic
 
 `aic` will:
 
-- analyze the staged change set and suggest 2-4 commit groups
-- let you keep the suggested groups or build them manually
+- analyze the staged change set hunk by hunk and suggest 2-4 commit groups
+- let you keep the suggested groups or build them manually (by whole file)
 - generate one commit message per group
 - preview the whole commit sequence before creating anything
 
-Limitations in v1:
+The split is hunk-level: one file can contribute different hunks to different commits. When that happens the preview says so, for example `src/ui.rs: hunks 1, 3 (file split across commits)`. New, deleted, renamed, mode-changed, and binary files always move as a whole.
 
-- splitting is file-based, not hunk-based
-- split flow is only offered in the normal interactive `aic` path
-- split flow is skipped when a staged file also has unstaged changes
-- `--yes`, `--dry-run`, and `--amend` stay single-commit
+Splitting only changes the index, never the working tree, so it is safe when a file also has unstaged changes: those stay in your working tree, uncommitted. If a commit fails part-way (for example a `commit-msg` hook rejects it), the commits already made are kept and the rest of the original staged changes are left staged.
+
+Files excluded by `.aicommitignore` or `.aicignore` are never assigned to a group. They stay staged after the split, so you can commit them separately.
+
+Limitations:
+
+- split flow is only offered in the normal interactive `aic` path, and needs at least two hunks
+- manual grouping in the prompt flow works on whole files
+- `--yes`, `--dry-run`, `--amend`, `--json`, and `--quiet` stay single-commit
 
 ## Command Help
 
@@ -117,7 +146,7 @@ Optionally focus the review on a particular concern:
 aic review --context "focus on security"
 ```
 
-Findings are grouped by severity (Critical, Warning, Suggestion) and cover bugs, security, performance, correctness, and readability. Large diffs are automatically chunked and synthesized into a single review.
+Findings are grouped by severity (Critical, Warning, Suggestion) and cover bugs, security, performance, correctness, and readability. Large diffs are automatically chunked and synthesized into a single review — the same chunking applies to `aic` commit generation and `aic pr` drafts, with the spinner reporting per-chunk progress and elapsed time while the requests run.
 
 If files are already staged, `aic review` analyzes that staged set directly. In an interactive terminal, if nothing is staged, it reuses the staging menu so you can stage all changes or pick files first, but it keeps the review flow read-only once files are staged.
 

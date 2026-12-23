@@ -2,11 +2,13 @@
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import Icon from './Icon.astro';
 
+import { getLatestRelease } from '../lib/releases';
+
+const release = await getLatestRelease();
 const links = [
-  { href: '/#features', label: 'Commands', icon: 'terminal' as const },
+  { href: '/#features', label: 'Demo', icon: 'terminal' as const },
   { href: '/#providers', label: 'Providers', icon: 'cpu' as const },
   { href: '/#visualizations', label: 'Maps', icon: 'bar-chart' as const },
-  { href: '/#install', label: 'Install', icon: 'download' as const },
   { href: '/docs', label: 'Docs', icon: 'book-open' as const },
   { href: '/releases', label: 'Releases', icon: 'tag' as const },
 ];
@@ -15,14 +17,15 @@ const links = [
 <div class="nav">
   <div class="shell nav-inner">
     <div class="nav-left">
-      <a href="/" class="brand">
-        <span class="brand-mark">aic<span class="brand-caret"></span></span>
-        <span class="brand-full">/ aicommit</span>
-      </a>
+      <div class="identity">
+        <a href="/" class="brand">
+          <img src="/favicon.svg" width="40" height="40" alt="" />aic
+        </a>
+        {release && <a class="release-tag" href={`/releases/${release.tag}/`} aria-label={`Release notes for ${release.tag}`}>{release.tag}</a>}
+      </div>
       <nav class="nav-links">
-        {links.map(({ href, label, icon }) => (
-          <a href={href}>
-            <Icon name={icon} size={13} />
+        {links.map(({ href, label }) => (
+          <a href={href} aria-current={Astro.url.pathname.startsWith(href) ? "page" : undefined}>
             <span>{label}</span>
           </a>
         ))}
@@ -31,22 +34,22 @@ const links = [
     <div class="nav-right">
       <ThemeSwitcher />
       <a
-        class="btn btn-icon nav-desktop-only"
+        class="github-link nav-desktop-only"
         href="https://github.com/russmckendrick/aicommit"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GitHub repository"
         title="GitHub"
       >
-        <Icon name="github" size={16} />
+        <Icon name="github" size={17} /> GitHub
       </a>
       <a
-        class="btn btn-primary btn-icon nav-desktop-only"
-        href="/docs/installation"
+        class="get-link nav-desktop-only"
+        href="/#install"
         aria-label="Install aic"
         title="Install aic"
       >
-        <Icon name="download" size={16} />
+        <Icon name="download" size={15} /> Install
       </a>
       <button
         type="button"
@@ -69,11 +72,10 @@ const links = [
         </a>
       ))}
       <a href="https://github.com/russmckendrick/aicommit" target="_blank" rel="noopener noreferrer">
-        <Icon name="github" size={16} />
-        <span>GitHub</span>
+        <Icon name="github" size={17} /> GitHub
         <Icon name="arrow-up-right" size={12} class="nav-drawer__ext" />
       </a>
-      <a href="/docs/installation" class="nav-drawer__cta">
+      <a href="/#install" class="nav-drawer__cta">
         <Icon name="download" size={16} />
         <span>Install aic</span>
       </a>
@@ -118,3 +120,28 @@ const links = [
     });
   })();
 </script>
+
+<style>
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .release-tag {
+    font: 550 12px/1 var(--mono);
+    letter-spacing: -.025em;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .release-tag:hover {
+    color: var(--bg);
+    background: var(--accent);
+  }
+  @media(max-width: 1050px) {
+    .identity { gap: 7px }
+    .release-tag { font-size: 11px; padding: 4px 6px }
+  }
+</style>

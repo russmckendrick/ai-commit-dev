@@ -1,7 +1,11 @@
 ---
 import Nav from './Nav.astro';
 import Footer from './Footer.astro';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+import '../styles/midnight.css';
 
 interface Props {
   title?: string;
@@ -10,8 +14,10 @@ interface Props {
 
 const {
   title = 'aic — AI-generated commits, reviews & PR drafts',
-  description = 'aic is a Rust CLI that generates conventional commits, PR drafts, and diff reviews with the AI provider you already pay for.',
+  description = 'Stage changes, draft a Git commit message, review a diff or write a pull request description from your terminal.',
 } = Astro.props;
+const social = new URL('/social/opengraph.png', Astro.site);
+const imageAlt = 'aic — Your diff, in words. A terminal tool for Git commit messages.';
 ---
 
 <!doctype html>
@@ -22,26 +28,30 @@ const {
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
 
+    <meta property="og:image" content={social.href} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:image" content={social.href} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
     <meta property="og:site_name" content="ai-commit.dev" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
 
     <script is:inline>
       (function() {
         var STORAGE_KEY = 'aic-theme';
-        var DEFAULT_THEME = 'solarized-dark';
+        var DEFAULT_THEME = 'midnight';
         var theme = DEFAULT_THEME;
         try { theme = localStorage.getItem(STORAGE_KEY) || DEFAULT_THEME; } catch(e) {}
         document.documentElement.setAttribute('data-theme', theme);
@@ -58,7 +68,7 @@ const {
     <script is:inline>
       (function() {
         var STORAGE_KEY = 'aic-theme';
-        var DEFAULT_THEME = 'solarized-dark';
+        var DEFAULT_THEME = 'midnight';
 
         function applyTheme(themeId) {
           document.documentElement.setAttribute('data-theme', themeId);
@@ -74,29 +84,16 @@ const {
             btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
           });
 
-          var trigger = document.getElementById('theme-dd-trigger');
-          if (trigger) {
-            var swatch = trigger.querySelector('.swatch');
-            var name = trigger.querySelector('.theme-dd-current');
-            var variant = trigger.querySelector('.theme-dd-variant');
-            var data = trigger.dataset;
-            var key = themeId.replace(/-([a-z])/g, function(_, c) { return c.toUpperCase(); });
-            var raw = data && (data[key] || data[themeId]);
-            if (raw) {
-              try {
-                var meta = JSON.parse(raw);
-                if (swatch) { swatch.style.background = meta.bg; swatch.style.borderColor = meta.border; }
-                if (name) name.textContent = meta.name;
-                if (variant) variant.textContent = meta.variant;
-                trigger.style.setProperty('--swatch-accent', meta.accent);
-              } catch(e) {}
-            }
-          }
+          var chosen = document.querySelector('#palette [aria-pressed="true"]');
+          if (chosen) document.querySelector('#palette-trigger span').textContent = chosen.dataset.name;
         }
 
         var stored = DEFAULT_THEME;
         try { stored = localStorage.getItem(STORAGE_KEY) || DEFAULT_THEME; } catch(e) {}
-        applyTheme(stored);
+        var valid = Array.from(document.querySelectorAll('#palette [data-theme-btn]')).some(function(btn) {
+          return btn.dataset.themeBtn === stored;
+        });
+        applyTheme(valid ? stored : DEFAULT_THEME);
 
         window.__setTheme = applyTheme;
       })();

@@ -20,10 +20,12 @@ flowchart LR
     Flags --> Runtime["Resolved runtime config"]
 ```
 
+`~/.aicommit` only stores settings that differ from the built-in defaults. `aic config set`, `aic setup`, and the terminal UI's settings screen rewrite the file that way, and drop any value that matches its default. A setting you never changed therefore follows the defaults of whichever `aic` version you run, including the default model. When no model is stored, the model is the default for the configured provider.
+
 Set global values:
 
 ```sh
-aic config set AIC_API_KEY=<key> AIC_MODEL=gpt-5.4-mini
+aic config set AIC_API_KEY=<key> AIC_MODEL=gpt-6-luna
 ```
 
 Read values:
@@ -60,6 +62,7 @@ AIC_API_CUSTOM_HEADERS
 AIC_PROXY
 AIC_TOKENS_MAX_INPUT
 AIC_TOKENS_MAX_OUTPUT
+AIC_HTTP_TIMEOUT
 AIC_DESCRIPTION
 AIC_EMOJI
 AIC_MODEL
@@ -71,14 +74,44 @@ AIC_OMIT_SCOPE
 AIC_GITPUSH
 AIC_REMOTE_ICON_STYLE
 AIC_HOOK_AUTO_UNCOMMENT
+AIC_TUI
+AIC_THEME
+AIC_ICONS
+AIC_REPO_STYLE
 ```
 
-`AIC_TOKENS_MAX_INPUT` defaults to `128000` for new configs.
+`AIC_TOKENS_MAX_INPUT` defaults to `128000` for new configs. The `apple` provider caps it at `6000` at load time to fit the on-device model's context window; the cap is not written back to your config file.
+
+`AIC_HTTP_TIMEOUT` caps each API request to the HTTP providers (`openai`, `azure-openai`, `anthropic`, `groq`, `ollama`) in seconds. It defaults to `120`; set it to `0` to disable the timeout entirely, or raise it if a slow local model (for example Ollama on a large prompt) needs more time. Local CLI providers (`claude-code`, `codex`, `copilot`, `apple`) are not affected.
+
+`AIC_TUI` (default `true`) makes plain `aic` open the [terminal UI](/docs/tui) in an interactive terminal. Set it to `false` to use the quick prompt flow by default; `aic --tui` still opens the terminal UI, and `aic --fast` skips it for one run regardless of this setting. The terminal UI is never used when stdin or stdout is not a terminal, or with `--yes`, `--dry-run`, `--amend`, `--json`, or `--quiet`. On a CI runner (Azure Pipelines, GitHub Actions, or anything else that sets `CI`) plain `aic` also uses the prompt flow, even when the runner attaches a terminal; `aic --tui` still opens the terminal UI there.
+
+Most keys can also be changed from the terminal UI's settings screen (`,`), which writes to the same `~/.aicommit` file.
+
+`AIC_THEME` sets the terminal UI colours. `auto` (the default) picks `midnight` or `github-light` from the terminal background (via `COLORFGBG`, falling back to dark). Any `aic map` theme name also works: `midnight`, `github-dark`, `github-light`, `classic-dark`, `classic-light`, `solarized-dark`, `solarized-light`, `monokai`, or `dracula`.
+
+`AIC_ICONS` is `auto` (the default: Nerd Font icons that every Nerd Font has, when `AIC_REMOTE_ICON_STYLE` is `auto` or `nerd-font`), `nerd` (also the OpenAI and Claude logos, which need Nerd Fonts 3.5 or later), or `unicode` for terminals without a Nerd Font.
+
+## Large diffs
+
+When the staged diff exceeds the input token budget (`AIC_TOKENS_MAX_INPUT` minus `AIC_TOKENS_MAX_OUTPUT` and prompt overhead), `aic`, `aic review`, and `aic pr` split the diff into chunks, summarize each chunk with its own AI request, and synthesize the partial summaries into one final result. The spinner reports each stage (`Summarizing chunk 2/4`, `Synthesizing commit message`) so long runs are visibly progressing.
+
+Each chunk costs one AI request, so very large diffs take proportionally longer. To keep diffs small, exclude bulky generated files from AI input with `.aicommitignore` or `.aicignore` (see the Prompt Template section below), and note that lockfiles and common image formats are already filtered out of the staged diff automatically.
+
+While a generation runs, the spinner rotates through short status lines alongside the current stage. The built-in lines live in `src/status_messages.toml`; create `~/.aicommit-status.toml` with the same structure to replace any section with your own (sections you omit keep the defaults):
+
+```toml
+[waiting]
+messages = ["contemplating the diff", "..."]
+
+[rare]
+messages = ["asking git to be reasonable"]
+```
 
 Example one-off environment override:
 
 ```sh
-AIC_MODEL=gpt-5.4-mini aic
+AIC_MODEL=gpt-6.1-sol aic
 ```
 
 `aic` intentionally does not read local `.env` files. Project `.env` files often contain unrelated application secrets, cookies, or service credentials, so configuration should be set with `aic config set` or explicit process environment variables instead.
@@ -87,13 +120,15 @@ AIC_MODEL=gpt-5.4-mini aic
 
 For Azure OpenAI, set `AIC_AI_PROVIDER=azure-openai`, set `AIC_API_URL` to your Azure OpenAI v1 endpoint, and use your deployment name as `AIC_MODEL`.
 
-For Anthropic, set `AIC_AI_PROVIDER=anthropic` and `AIC_API_KEY`, then optionally override the default `claude-sonnet-4-20250514` model with `AIC_MODEL`.
+For Anthropic, set `AIC_AI_PROVIDER=anthropic` and `AIC_API_KEY`, then optionally override the default `claude-sonnet-5-5` model with `AIC_MODEL`.
 
-For Groq, set `AIC_AI_PROVIDER=groq` and `AIC_API_KEY`, then optionally override the default `llama-3.1-8b-instant` model with `AIC_MODEL`.
+For Groq, set `AIC_AI_PROVIDER=groq` and `AIC_API_KEY`, then optionally override the default `openai/gpt-oss-20b` model with `AIC_MODEL`.
 
-For Ollama, set `AIC_AI_PROVIDER=ollama` and optionally override the default `llama3.2` model with `AIC_MODEL`. `AIC_API_KEY` is not required for the default local Ollama server.
+For Ollama, set `AIC_AI_PROVIDER=ollama` and optionally override the default `gpt-oss:20b` model with `AIC_MODEL`. `AIC_API_KEY` is not required for the default local Ollama server.
 
 For local CLI providers, set `AIC_AI_PROVIDER=claude-code`, `AIC_AI_PROVIDER=codex`, or `AIC_AI_PROVIDER=copilot` and leave `AIC_MODEL=default`. These providers use the installed `claude`, `codex`, or `copilot` binary from `PATH` and rely on that CLI's existing login state instead of `AIC_API_KEY`.
+
+For Apple's on-device model, set `AIC_AI_PROVIDER=apple` and leave `AIC_MODEL=default`. It uses the `fm` CLI that ships with macOS and needs Apple Intelligence enabled, but no API key. See [Providers](/docs/providers) for its context limit.
 
 Use `--provider <name>` to override the configured provider for a single run:
 
@@ -104,11 +139,12 @@ aic --provider ollama
 aic --provider claude-code
 aic review --provider codex
 aic review --provider copilot
+aic --provider apple
 aic log --provider codex --yes
 aic models --provider ollama
 ```
 
-The alias `claudecode` is accepted and normalized to `claude-code`.
+The alias `claudecode` is accepted and normalized to `claude-code`, and `fm` is normalized to `apple`.
 
 `AIC_GITPUSH` controls whether `aic` offers a push step after committing. In the normal interactive flow, the single-remote prompt now defaults to `Yes`. With `aic --yes`, `aic` pushes automatically when exactly one remote is configured.
 
@@ -118,7 +154,7 @@ When `AIC_GITPUSH=true`, `aic` now fetches the tracked upstream before starting 
 
 ## Prompt Template
 
-The default system prompt template lives at `prompts/commit-system.md`.
+The default system prompt template lives at `prompts/commit-system.md`. The `apple` provider uses the shorter `prompts/commit-system-apple.md` instead, which supports the same placeholders except `{{style_examples}}` and `{{repo_style}}`. `AIC_PROMPT_FILE` overrides both.
 
 Use a custom prompt template without recompiling:
 
@@ -134,13 +170,18 @@ Prompt templates can use these placeholders:
 {{line_mode_instruction}}
 {{scope_instruction}}
 {{style_examples}}
+{{repo_style}}
 {{language}}
 {{context_instruction}}
 ```
 
-Use `.aicommitignore` in a repository to exclude files from AI diff input:
+`{{repo_style}}` is filled from the current repository's last 50 non-merge commit subjects when there are at least 8 of them: scopes already in use, whether descriptions start with a lowercase or capital letter, whether subjects end with a full stop, and the typical subject length. It never overrides `AIC_EMOJI` or the commit convention. Set `AIC_REPO_STYLE=false` to leave it empty.
+
+Use `.aicommitignore` or `.aicignore` in the repository root to exclude files from AI diff input. Both use `.gitignore` syntax:
 
 ```ignorelang
 path/to/large-asset.zip
 **/*.jpg
 ```
+
+The two names are interchangeable. If both files exist their patterns are combined, with `.aicignore` read second, so a `!pattern` in it can re-include something `.aicommitignore` excluded.

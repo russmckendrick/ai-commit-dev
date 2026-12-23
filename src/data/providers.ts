@@ -4,6 +4,7 @@ export interface ProviderLink {
 }
 
 export const providerLinks: ProviderLink[] = [
+  { name: 'apple', href: 'https://developer.apple.com/documentation/foundationmodels' },
   { name: 'openai', href: 'https://openai.com/' },
   { name: 'anthropic', href: 'https://www.anthropic.com/' },
   {

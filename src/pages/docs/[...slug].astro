@@ -1,5 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
+import DocWave from '../../components/DocWave.astro';
+import '../../styles/guide.css';
 import Layout from '../../components/Layout.astro';
 import DocsSidebar from '../../components/DocsSidebar.astro';
 import Icon from '../../components/Icon.astro';
@@ -14,15 +16,24 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const outline = headings.filter(h => h.depth === 2);
+const guides = (await getCollection('docs')).sort((a,b)=>a.data.order-b.data.order);
+const position = guides.findIndex(doc=>doc.id===entry.id);
+const prev = guides[position-1];
+const next = guides[position+1];
 
 const latest = entry.id === 'installation' ? await getLatestRelease() : null;
 ---
 
 <Layout title={`${entry.data.title} — aic docs`} description={entry.data.description}>
-  <div class="docs-layout">
+  <div class="docs-layout reader">
     <DocsSidebar currentSlug={entry.id} />
     <article class="docs-content">
+      <header class="guide-top">
+        <DocWave />
+        <a href="/docs">Docs</a> / {entry.data.title}
+      </header>
       {latest && (
         <a class="docs-latest" href="/releases">
           <Icon name="tag" size={12} />
@@ -32,7 +43,15 @@ const latest = entry.id === 'installation' ? await getLatestRelease() : null;
         </a>
       )}
       <Content />
+      <nav class="guide-pager" aria-label="Other guides">
+        {prev && <a href={`/docs/${prev.id}`}>← {prev.data.title}</a>}
+        {next && <a href={`/docs/${next.id}`}>{next.data.title} →</a>}
+      </nav>
     </article>
+    {outline.length > 0 && <nav class="guide-outline" aria-label="On this page">
+      <strong>On this page</strong>
+      {outline.map(h=><a href={'#'+h.slug}>{h.text}</a>)}
+    </nav>}
   </div>
 </Layout>
 
@@ -103,4 +122,26 @@ const latest = entry.id === 'installation' ? await getLatestRelease() : null;
       frame.appendChild(pre);
     });
   })();
+</script>
+
+<script>
+  const chapters=Array.from(document.querySelectorAll<HTMLAnchorElement>('.guide-outline a')).map(a=>({
+    a, section:document.getElementById(decodeURIComponent(a.hash.slice(1)))
+  }));
+  let current:HTMLAnchorElement|undefined;
+  function highlight(){
+    const active=chapters.filter(c=>c.section && c.section.getBoundingClientRect().top<=135).pop()?.a;
+    if(active===current)return;
+    current?.removeAttribute('aria-current');
+    current=active;
+    current?.setAttribute('aria-current','location');
+  }
+  window.addEventListener('scroll',highlight,{passive:true});
+  highlight();
+  document.addEventListener('keydown',e=>{
+    if(!document.querySelector('dialog[open]') && e.key==='/' && !e.ctrlKey && !e.altKey && !e.metaKey){
+      e.preventDefault();
+      location.href='/docs/#search';
+    }
+  });
 </script>
