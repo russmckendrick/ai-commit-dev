@@ -3,6 +3,7 @@
 ## Tooling
 
 - Package manager: `pnpm`
+- Always run `pnpm audit` when working on the website and review the results before pushing. After dependency changes, run it again and address any findings before deployment.
 - Dev server: `pnpm dev`
 - Verify site changes: `pnpm build`
 - Refresh Cloudflare worker types after config changes: `pnpm generate-types`
